@@ -1,0 +1,90 @@
+# Project Controller — PT Sandana
+
+Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
+Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
+
+**Status: Tonggak 1 — Fondasi** (login, layout, menu per role, PWA). Halaman Proyek, Catat, Alert, Laporan, dan Pengaturan
+masih berupa kerangka dan dikerjakan di tonggak berikutnya.
+
+---
+
+## A. Mengunggah ke GitHub (tanpa menjalankan apa pun di komputer)
+
+> **Perhatian:** jika repositori `proyekhub` sudah berisi aplikasi lain, jangan menimpanya. Buat repositori baru
+> (mis. `project-controller`) atau cabang baru (mis. `project-controller`) dan unggah ke sana.
+
+1. Ekstrak berkas zip ini di komputer.
+2. Di GitHub: buka repositori tujuan, **Add file → Upload files**.
+3. Seret **isi** folder hasil ekstrak (semua berkas dan folder di dalamnya, bukan file zip-nya) ke jendela unggah.
+   Pastikan folder `src`, `public`, dan berkas `package.json`, `package-lock.json`, `wrangler.jsonc` ikut terunggah.
+   Berkas yang namanya diawali titik (`.gitignore`, `.nvmrc`, `.env.example`) juga harus ikut.
+   GitHub membatasi 100 berkas per unggahan; jika perlu, unggah dalam dua kali.
+4. Tulis pesan commit (mis. "Tonggak 1: fondasi"), pilih commit ke cabang yang dimaksud, lalu **Commit changes**.
+
+## B. Deploy ke Cloudflare
+
+1. Cloudflare Dashboard → **Workers & Pages → Create → Import a repository** (hubungkan akun GitHub, pilih repositori/cabang tadi).
+2. Isi:
+   - **Project/Worker name:** `project-controller-sandana` (harus sama dengan `name` di `wrangler.jsonc`)
+   - **Build command:** `npx opennextjs-cloudflare build`
+   - **Deploy command:** `npx opennextjs-cloudflare deploy`
+   - **Root directory:** kosongkan (akar repositori)
+3. **Variables** (isi di bagian *Build variables* **dan** *Runtime variables*; nilai `NEXT_PUBLIC_*` ditanam saat build):
+   - `NEXT_PUBLIC_SUPABASE_URL` = URL project Supabase (Project Settings → API)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = kunci **anon / publishable** (bukan `service_role`)
+   - `NODE_VERSION` = `22`
+4. **Save and Deploy**. Setelah selesai, alamatnya berbentuk `https://project-controller-sandana.<akun>.workers.dev`.
+
+Tampilan menu Cloudflare bisa berubah; intinya: hubungkan repositori, jalankan dua perintah di atas, dan isi variabel.
+
+## C. Pengaturan di Supabase
+
+- **Authentication → URL Configuration:** isi *Site URL* dengan alamat `workers.dev` di atas, dan tambahkan `https://<alamat>/**` ke *Redirect URLs*
+  (dibutuhkan saat fitur undangan/reset kata sandi dibuat di tonggak berikutnya).
+- Pendaftaran publik tetap **nonaktif**. Akun dibuat admin lewat Authentication → Users → Add user.
+- Akun baru otomatis `viewer` dan **nonaktif**. Aktifkan dan atur role di Table Editor → `profiles`
+  (`is_active = true`, `role` = `admin` / `controller` / `viewer`).
+
+## D. Daftar cek Tonggak 1
+
+Lakukan di HP Android (Chrome) dan di komputer.
+
+1. Buka alamat aplikasi → otomatis ke halaman **Masuk**. Masuk dengan akun admin → muncul **Dashboard** berisi tiga angka
+   (Proyek terdaftar, Alert aktif, Kendala terbuka). Jika angka tampil `—`, pembacaan database gagal (periksa variabel dan RLS).
+2. Desktop: sidebar biru navy berisi Dashboard, Proyek, Catat, Alert, Laporan, Pengaturan. HP: tab bawah (Dashboard, Proyek, **+ Catat**, Alert, Menu).
+3. Role: buat/ubah satu akun menjadi `viewer` → masuk → **tidak ada** Catat dan Pengaturan; membuka `/catat` langsung dialihkan ke Dashboard.
+   Akun `controller` → ada Catat, tidak ada Pengaturan.
+4. Akun yang belum diaktifkan → setelah masuk tampil halaman **"Akun Anda belum diaktifkan"** dan tombol Keluar.
+5. Lencana merah di tab/menu **Alert** muncul bila ada alert aktif.
+6. PWA (Android/Chrome): buka halaman **Menu** → tombol **Pasang aplikasi** (atau menu ⋮ → *Pasang aplikasi*) → ikon muncul di layar utama →
+   dibuka layar penuh tanpa bilah alamat. Matikan internet (mode pesawat) lalu buka aplikasi → tampil halaman "Anda sedang offline".
+7. **Keluar** → kembali ke halaman Masuk; membuka alamat lain tanpa login selalu dialihkan ke Masuk.
+
+## E. Pengembangan lokal (opsional)
+
+```
+npm install
+cp .env.example .env.local   # isi URL dan kunci anon Supabase
+npm run dev                  # http://localhost:3000
+npm run typecheck && npm test
+npm run cf:preview           # uji versi Cloudflare secara lokal
+```
+
+## F. Struktur
+
+```
+src/app/login            halaman dan aksi masuk/keluar
+src/app/(app)/...        halaman setelah login (Dashboard, Proyek, Catat, Alert, Laporan, Pengaturan, Menu)
+src/app/manifest.ts      manifest PWA
+src/components           komponen UI, kerangka aplikasi, navigasi, tombol pasang
+src/lib/nav.ts           menu dan hak akses per role (diuji di nav.test.ts)
+src/lib/supabase/*       klien Supabase (browser, server, middleware)
+src/middleware.ts        penyegaran sesi dan pengalihan ke /login
+public/sw.js             service worker (hanya cache berkas statis, tidak menyimpan data proyek)
+```
+
+## G. Keamanan
+
+- Kunci `anon` memang boleh ada di kode klien; yang melindungi data adalah RLS di database.
+- Jangan pernah menaruh kunci `service_role` di repositori atau variabel `NEXT_PUBLIC_*`.
+- Berkas `.env*` sudah diabaikan oleh `.gitignore`.
