@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AlertTriangle, FolderKanban, Siren } from "lucide-react";
-import { getSessionProfile } from "@/lib/auth";
+import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
@@ -17,8 +17,7 @@ async function countOf(table: string, filter?: (q: any) => any): Promise<number 
 }
 
 export default async function DashboardPage() {
-  const session = await getSessionProfile();
-  const profile = session!.profile!;
+  const { profile } = await requireProfile();
   const [proyek, alertAktif, kendala] = await Promise.all([
     countOf("projects"),
     countOf("alerts", (q) => q.is("diselesaikan_pada", null)),

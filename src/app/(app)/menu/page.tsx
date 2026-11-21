@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { getSessionProfile } from "@/lib/auth";
+import { requireProfile } from "@/lib/auth";
 import { navForRole } from "@/lib/nav";
 import { ROLE_LABEL } from "@/lib/types";
 import { PageHeader } from "@/components/page-header";
@@ -12,8 +12,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 export const metadata: Metadata = { title: "Menu" };
 
 export default async function MenuPage() {
-  const session = await getSessionProfile();
-  const profile = session!.profile!;
+  const { user, profile } = await requireProfile();
   const { menuOnly } = navForRole(profile.role);
   return (
     <>
@@ -22,7 +21,7 @@ export default async function MenuPage() {
         <CardContent>
           <div className="font-semibold">{profile.nama}</div>
           <div className="text-sm text-muted">
-            {ROLE_LABEL[profile.role]} · {session!.user.email}
+            {ROLE_LABEL[profile.role]} · {user.email}
           </div>
         </CardContent>
       </Card>
