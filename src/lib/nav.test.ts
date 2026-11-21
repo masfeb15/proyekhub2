@@ -66,3 +66,17 @@ describe("safeNextPath", () => {
     expect(safeNextPath("/login")).toBe("/");
   });
 });
+
+describe("data navigasi untuk komponen klien", () => {
+  it("hanya berisi data biasa (tanpa komponen ikon) agar bisa dikirim dari Server Component", async () => {
+    const { toClientItems } = await import("./nav");
+    for (const role of ["admin", "controller", "viewer"] as const) {
+      const nav = navForRole(role);
+      for (const list of [nav.sidebar, nav.mobileTabs]) {
+        const items = toClientItems(list);
+        expect(JSON.parse(JSON.stringify(items))).toEqual(items);
+        for (const it of items) expect(Object.keys(it).sort()).toEqual(["href", "key", "label"]);
+      }
+    }
+  });
+});

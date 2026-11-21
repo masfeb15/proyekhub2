@@ -26,6 +26,12 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "menu", label: "Menu", href: "/menu", icon: Menu, roles: ALL, mobileTab: true, sidebar: false },
 ];
 
+/** Bentuk yang aman dikirim dari Server Component ke Client Component (tanpa komponen ikon). */
+export type ClientNavItem = Pick<NavItem, "key" | "label" | "href">;
+export function toClientItems(items: NavItem[]): ClientNavItem[] {
+  return items.map(({ key, label, href }) => ({ key, label, href }));
+}
+
 export function navForRole(role: Role) {
   const items = NAV_ITEMS.filter((i) => i.roles.includes(role));
   return {

@@ -1,4 +1,4 @@
-import { navForRole } from "@/lib/nav";
+import { navForRole, toClientItems } from "@/lib/nav";
 import { ROLE_LABEL, type Profile } from "@/lib/types";
 import { SidebarNav, BottomTabs } from "@/components/nav-links";
 import { InstallButton } from "@/components/install-button";
@@ -20,7 +20,7 @@ export function AppShell({ profile, alertCount, children }: { profile: Profile; 
             <div className="text-xs text-slate-300">PT Sandana</div>
           </div>
         </div>
-        <SidebarNav items={nav.sidebar} alertCount={alertCount} />
+        <SidebarNav items={toClientItems(nav.sidebar)} alertCount={alertCount} />
         <div className="mt-auto space-y-2 border-t border-white/10 p-4">
           <div className="text-sm font-semibold">{profile.nama}</div>
           <div className="text-xs text-slate-300">{ROLE_LABEL[profile.role]}</div>
@@ -39,7 +39,7 @@ export function AppShell({ profile, alertCount, children }: { profile: Profile; 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-4 md:px-8 md:pb-10 md:pt-8">{children}</main>
       </div>
 
-      <BottomTabs items={nav.mobileTabs} alertCount={alertCount} />
+      <BottomTabs items={toClientItems(nav.mobileTabs)} alertCount={alertCount} />
     </div>
   );
 }

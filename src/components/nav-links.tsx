@@ -2,17 +2,29 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavItem } from "@/lib/nav";
+import { Bell, FileText, FolderKanban, LayoutDashboard, Menu, PlusCircle, Settings, type LucideIcon } from "lucide-react";
+import type { ClientNavItem, NavItem } from "@/lib/nav";
 import { isActive } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-export function SidebarNav({ items, alertCount }: { items: NavItem[]; alertCount: number }) {
+// Ikon dipetakan di sisi klien: komponen tidak boleh dikirim dari Server Component sebagai properti.
+const ICONS: Record<NavItem["key"], LucideIcon> = {
+  dashboard: LayoutDashboard,
+  proyek: FolderKanban,
+  catat: PlusCircle,
+  alert: Bell,
+  laporan: FileText,
+  pengaturan: Settings,
+  menu: Menu,
+};
+
+export function SidebarNav({ items, alertCount }: { items: ClientNavItem[]; alertCount: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Navigasi utama" className="flex flex-col gap-1 px-3">
       {items.map((item) => {
         const active = isActive(pathname, item.href);
-        const Icon = item.icon;
+        const Icon = ICONS[item.key];
         return (
           <Link
             key={item.key}
@@ -35,7 +47,7 @@ export function SidebarNav({ items, alertCount }: { items: NavItem[]; alertCount
   );
 }
 
-export function BottomTabs({ items, alertCount }: { items: NavItem[]; alertCount: number }) {
+export function BottomTabs({ items, alertCount }: { items: ClientNavItem[]; alertCount: number }) {
   const pathname = usePathname();
   return (
     <nav
@@ -45,7 +57,7 @@ export function BottomTabs({ items, alertCount }: { items: NavItem[]; alertCount
       <ul className="flex h-16 items-center justify-around">
         {items.map((item) => {
           const active = isActive(pathname, item.href);
-          const Icon = item.icon;
+          const Icon = ICONS[item.key];
           if (item.key === "catat") {
             return (
               <li key={item.key}>
