@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/offline", "/setup"];
+const PUBLIC_PATHS = ["/login", "/offline", "/setup", "/api/diagnostik"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
@@ -14,7 +14,7 @@ export async function updateSession(request: NextRequest) {
 
   // Variabel lingkungan belum diisi: arahkan ke halaman petunjuk, bukan galat.
   if (!env) {
-    if (pathname === "/setup") return NextResponse.next({ request });
+    if (pathname === "/setup" || pathname === "/api/diagnostik") return NextResponse.next({ request });
     return NextResponse.redirect(new URL("/setup", request.url));
   }
 
