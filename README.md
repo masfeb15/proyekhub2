@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 1 — Fondasi** (login, layout, menu per role, PWA). Halaman Proyek, Catat, Alert, Laporan, dan Pengaturan
-masih berupa kerangka dan dikerjakan di tonggak berikutnya.
+**Status: Tonggak 2A — Proyek** (daftar, detail, form, master data, impor database proyek dan riwayat progres lama).
+Halaman Catat, Alert, Laporan, dan tab RAB masih berupa kerangka dan dikerjakan di tonggak berikutnya.
 
 ---
 
@@ -88,3 +88,21 @@ public/sw.js             service worker (hanya cache berkas statis, tidak menyim
 - Kunci `anon` memang boleh ada di kode klien; yang melindungi data adalah RLS di database.
 - Jangan pernah menaruh kunci `service_role` di repositori atau variabel `NEXT_PUBLIC_*`.
 - Berkas `.env*` sudah diabaikan oleh `.gitignore`.
+
+---
+
+## H. Tonggak 2A: migrasi database dan impor data
+
+1. **Jalankan migrasi** di Supabase (SQL Editor, role `postgres`): `supabase/migrations/0007_project_data.sql`, lalu uji dengan
+   `supabase/tests/0007_project_data_test.sql` (hasil benar: galat berawalan `LULUS`). Seluruh migrasi `0001`-`0007` dan uji SQL-nya
+   disertakan di folder `supabase/` sebagai arsip.
+2. Unggah kode ke GitHub (cukup folder `src`, `supabase`, dan berkas yang berubah), tunggu deploy.
+3. Masuk sebagai **admin** → **Pengaturan → Impor data**:
+   - **1. Database proyek:** pilih `sandana_db_....xlsx` → periksa ringkasan → **Mulai impor**. Aman diulang.
+   - **2. Riwayat progres lama:** pilih `Log-Progress-....xlsx` (setelah langkah 1) → **Mulai impor**.
+4. Cek: **Proyek** menampilkan proyek aktif (Planning + In Progress); filter **Status → Semua** menampilkan seluruh proyek.
+   Proyek aktif tanpa tanggal ditandai "Lengkapi tanggal"; gunakan filter itu untuk melengkapinya lewat tombol **Ubah**.
+
+Aturan impor: status PROGRESS → In Progress; FINISH, FINISH RETENSI, dan RETENSI → Completed (dengan penanda retensi);
+BATAL → Cancelled. Baris tanpa kode diberi kode sementara `TBD-xxxx`; kode ganda diberi akhiran `-2`, `-3`.
+Tanggal BA/BAST di luar tahun 2000-2100 (mis. 1900) dikosongkan. Kolom opsional `Tgl Mulai` dan `Target Selesai` di Excel ikut dibaca bila ada.

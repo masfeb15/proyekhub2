@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { parseProjectDatabase } from "./projects";
+import { parseProgressLog } from "./progress-log";
+
+const H = ["Proyek", "Pekerjaan", "Kode", "SPI", "Tahun", "Area", "Wilayah", "Jenis", "Kategori", "Status", "Progress (%)", "TGL BA / BAST", "Nilai Kontrak", "PIC Teknik"];
+const d = (y: number, m: number, day: number) => new Date(Date.UTC(y, m - 1, day));
+
+describe("parseProjectDatabase", () => {
+  it("memetakan kolom, status, dan membersihkan nilai", () => {
+    const t = [
+      ["Judul laporan"], H,
+      ["RS A", null, "100", "001/SPI", 2025, "jateng 1", "barat", "igm", "proyek", "progress", 40, null, 1000000, "Budi"],
+      ["RS B", "R ICU", 200, "002/SPI", 2024, "Sumatra 1", "TIMUR", "IGM", "PROYEK", "finish", 100, d(1900, 2, 28), "2.500.000", null],
+      [null, null, null, null, null, null, null, null, null, null, null, null, 9999, null],
+    ];
+    const r = parseProjectDatabase(t as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.rows).toHaveLength(2);
+    expect(r.ringkasan).toMatchObject({ diimpor: 2, dilewati: 1, perStatus: { PROGRESS: 1, FINISH: 1 }, tanggalTidakValid: 1, tanpaTanggalAktif: 1 });
+    expect(r.rows[0]).toMatchObject({ kode: "100", wilayah: "BARAT", area: "JATENG 1", jenis: "IGM", status_legacy: "PROGRESS", nilai_kontrak: 1000000, pic_teknik: "Budi", tgl_bast: null });
+    expect(r.rows[1]).toMatchObject({ kode: "200", nilai_kontrak: 2500000, tgl_bast: null, nama_pekerjaan: "R ICU" });
+  });
+  it("kode kosong mendapat kunci sidik jari dan kode ganda diberi akhiran", () => {
+    const t = [H,
+      ["RS A", null, null, "001/SPI", 2025, null, null, "IGM", "PROYEK", "FINISH", 100, null, 5, null],
+      ["RS A", null, null, "001/SPI", 2025, null, null, "IGM", "PROYEK", "FINISH", 100, null, 5, null],
+      ["RS C", null, "300", "003/SPI", 2025, null, null, "IGM", "PROYEK", "FINISH", 100, null, 5, null],
+      ["RS C2", null, "300", "004/SPI", 2025, null, null, "IGM", "PROYEK", "FINISH", 100, null, 5, null],
+    ];
+    const r = parseProjectDatabase(t as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.ringkasan).toMatchObject({ tanpaKode: 2, kodeGanda: 1 });
+    expect(new Set(r.rows.map((x) => x.import_key)).size).toBe(4);
+    expect(r.rows[2].kode).toBe("300");
+    expect(r.rows[3].kode).toBe("300-2");
+    expect(r.rows[0].kode).toBeNull();
+  });
+  it("kolom tanggal mulai/target opsional dibaca bila ada", () => {
+    const t = [[...H, "Tgl Mulai", "Target Selesai"],
+      ["RS A", null, "1", null, 2026, null, null, "IGM", "PROYEK", "PROGRESS", 10, null, 5, null, "2026-10-01", "01/12/2026"]];
+    const r = parseProjectDatabase(t as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.rows[0]).toMatchObject({ tgl_mulai: "2026-10-01", target_selesai: "2026-12-01" });
+    expect(r.ringkasan).toMatchObject({ punyaTanggalMulaiTarget: true, tanpaTanggalAktif: 0 });
+  });
+  it("melapor bila judul kolom tidak ditemukan", () => {
+    expect("error" in parseProjectDatabase([["a", "b"]] as never)).toBe(true);
+  });
+});
+
+describe("parseProgressLog", () => {
+  it("membaca log, kunci unik walau baris kembar", () => {
+    const t = [["Tanggal", "Kode", "Proyek", "% Sebelum", "% Baru", "Δ %", "Tagihan", "Retensi", "No. Invoice", "Keterangan"],
+      [d(2025, 3, 1), 100, "RS A", 0, 30, 30, 1000, 0, "INV-1", "TERMIN I"],
+      [d(2025, 3, 1), 100, "RS A", 0, 30, 30, 1000, 0, "INV-1", "TERMIN I"],
+      [null, 101, "RS B", 0, 0, 0, 500, 0, null, null]];
+    const r = parseProgressLog(t as never);
+    if ("error" in r) throw new Error(r.error);
+    expect(r.rows).toHaveLength(3);
+    expect(new Set(r.rows.map((x) => x.import_key)).size).toBe(3);
+    expect(r.ringkasan).toMatchObject({ proyekUnik: 2, tanpaTanggal: 1, tahunTerawal: 2025, tahunTerbaru: 2025 });
+    expect(r.rows[0]).toMatchObject({ kode: "100", tanggal: "2025-03-01", pct_sebelum: 0, pct_baru: 30, tagihan: 1000, no_invoice: "INV-1" });
+  });
+});

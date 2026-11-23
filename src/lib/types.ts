@@ -12,3 +12,6 @@ export interface Profile {
   role: Role;
   is_active: boolean;
 }
+
+/** Admin dan Controller boleh menulis data; Viewer hanya membaca (ditegakkan juga oleh RLS di database). */
+export const canWrite = (role: Role) => role === "admin" || role === "controller";
