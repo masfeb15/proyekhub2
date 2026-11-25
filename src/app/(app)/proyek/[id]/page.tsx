@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, Hammer, Pencil, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { canWrite } from "@/lib/types";
 import { getLegacyLogs, getProjectDetail, type ProjectDetail } from "@/lib/projects/queries";
@@ -14,6 +14,8 @@ import { HealthBadge } from "@/components/ui/badge";
 import { ConfirmSubmit } from "@/components/confirm-button";
 import { LifecycleBadge, SmallTag } from "@/components/projects/badges";
 import { deleteProject } from "../actions";
+import { getRabOverview } from "@/lib/rab/queries";
+import { RabTab } from "@/components/rab/rab-tab";
 
 export const metadata: Metadata = { title: "Detail proyek" };
 export const dynamic = "force-dynamic";
@@ -248,15 +250,14 @@ export default async function ProyekDetailPage({
 
       {tab === "ringkasan" ? <Ringkasan d={d} /> : null}
       {tab === "rab" ? (
-        <Card>
-          <CardContent className="flex items-start gap-3">
-            <Hammer className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
-            <div>
-              <p className="font-semibold">RAB dikerjakan di Tonggak 2B</p>
-              <p className="mt-1 text-sm text-muted">Impor RAB dari Excel, edit draf, addendum, bobot item, dan peringatan selisih terhadap nilai kontrak.</p>
-            </div>
-          </CardContent>
-        </Card>
+        <RabTab
+          projectId={id}
+          rab={await getRabOverview(id, Number(sp.versi) > 0 ? Number(sp.versi) : null)}
+          canEdit={canWrite(profile.role)}
+          pesan={typeof sp.rab_pesan === "string" ? sp.rab_pesan : undefined}
+          galat={typeof sp.rab_galat === "string" ? sp.rab_galat : undefined}
+          kontrak={Number((d.raw as Record<string, unknown>).nilai_kontrak ?? 0)}
+        />
       ) : null}
       {tab === "riwayat" ? <Riwayat id={id} page={page} /> : null}
     </>

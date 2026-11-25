@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 2A — Proyek** (daftar, detail, form, master data, impor database proyek dan riwayat progres lama).
-Halaman Catat, Alert, Laporan, dan tab RAB masih berupa kerangka dan dikerjakan di tonggak berikutnya.
+**Status: Tonggak 2B — RAB** (proyek, master data, impor database lama, RAB: impor Excel, edit draf, addendum, bobot).
+Halaman Catat, Alert, dan Laporan masih berupa kerangka dan dikerjakan di tonggak berikutnya.
 
 ---
 
@@ -106,3 +106,19 @@ public/sw.js             service worker (hanya cache berkas statis, tidak menyim
 Aturan impor: status PROGRESS → In Progress; FINISH, FINISH RETENSI, dan RETENSI → Completed (dengan penanda retensi);
 BATAL → Cancelled. Baris tanpa kode diberi kode sementara `TBD-xxxx`; kode ganda diberi akhiran `-2`, `-3`.
 Tanggal BA/BAST di luar tahun 2000-2100 (mis. 1900) dikosongkan. Kolom opsional `Tgl Mulai` dan `Target Selesai` di Excel ikut dibaca bila ada.
+
+---
+
+## I. Tonggak 2B: RAB
+
+1. **Jalankan migrasi** `supabase/migrations/0008_boq_import.sql` (SQL Editor, role `postgres`), lalu uji dengan `supabase/tests/0008_boq_import_test.sql`
+   (hasil benar: galat berawalan `LULUS`). Migrasi ini menyimpan nilai item RAB apa adanya dari dokumen (bukan lagi volume × harga) dan
+   menambah fungsi impor RAB dan laporan awal.
+2. Unggah folder `src`, `supabase`, dan `README.md` ke GitHub; tunggu Vercel selesai.
+3. Buka **Proyek → pilih proyek → tab RAB**:
+   - **Belum ada RAB:** *Impor RAB dari Excel* (pembaca mengenali bagian I/II/III, item berharga, total, dan melewati rincian/PPN/subtotal) atau *Buat draf kosong*.
+   - **Draf:** periksa hasil, ubah/tambah/hapus item dan bagian, lalu **Aktifkan versi ini**. RAB aktif dikunci.
+   - **Addendum:** *Buat addendum* menyalin RAB aktif menjadi draf (tambah/kurang); ubah item atau impor revisi Excel ke draf itu (item dengan
+     uraian yang sama mempertahankan identitasnya sehingga histori progres tetap tersambung), lalu aktifkan. Versi lama diarsipkan.
+   - **Laporan awal:** untuk proyek yang punya progres sistem lama, tombol *Buat laporan awal* menyetel semua item ke persen tersebut.
+   - Peringatan tampil bila total RAB berbeda dari nilai kontrak atau dari total di berkas (hanya peringatan, tidak memblokir).
