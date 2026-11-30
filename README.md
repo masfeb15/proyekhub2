@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 2B — RAB** (proyek, master data, impor database lama, RAB: impor Excel, edit draf, addendum, bobot).
-Halaman Catat, Alert, dan Laporan masih berupa kerangka dan dikerjakan di tonggak berikutnya.
+**Status: Tonggak 3 — Mencatat di HP** (proyek, RAB, progres mingguan, catatan, kendala, foto).
+Dashboard lengkap, Kurva S, Alert, Laporan, dan Pengaturan lanjutan dikerjakan di tonggak berikutnya.
 
 ---
 
@@ -122,3 +122,20 @@ Tanggal BA/BAST di luar tahun 2000-2100 (mis. 1900) dikosongkan. Kolom opsional 
      uraian yang sama mempertahankan identitasnya sehingga histori progres tetap tersambung), lalu aktifkan. Versi lama diarsipkan.
    - **Laporan awal:** untuk proyek yang punya progres sistem lama, tombol *Buat laporan awal* menyetel semua item ke persen tersebut.
    - Peringatan tampil bila total RAB berbeda dari nilai kontrak atau dari total di berkas (hanya peringatan, tidak memblokir).
+
+---
+
+## J. Tonggak 3: mencatat di HP
+
+1. **Jalankan migrasi** `supabase/migrations/0009_fix_submit_report.sql` (SQL Editor, role `postgres`), lalu uji dengan
+   `supabase/tests/0009_submit_fix_test.sql` (hasil benar: galat berawalan `LULUS`). Perbaikan ini penting: tanpa itu, memperbarui laporan
+   minggu yang sudah ada hanya dengan item yang berubah akan mengembalikan item lain ke nilai minggu lalu.
+2. Unggah folder `src` dan `supabase`, serta `package.json`, `package-lock.json`, dan `README.md`; tunggu Vercel selesai.
+3. Di HP Android (Chrome): buka tab **Catat** → pilih proyek →
+   - **Progres mingguan:** kartu per item dengan tombol ±5, kolom persen, catatan (wajib bila persen turun), dan foto item. Total progres
+     dan deviasi terhadap target berubah saat mengisi. Draf tersimpan otomatis di perangkat; **Kirim** hanya aktif saat online.
+   - **Catatan lapangan / Kendala / Foto:** formulir sederhana dengan foto. Kendala berprioritas tinggi langsung memicu alert.
+4. **Foto** dikompres di perangkat (maks. 1600 px, ±200-400 KB), disimpan di perangkat, dan diunggah otomatis di latar belakang
+   (saat aplikasi terbuka dan online). Lencana "foto menunggu" tampil di bilah atas bila ada antrean.
+5. **Batasan:** halaman tidak disimpan untuk dibuka offline. Bila Anda menutup aplikasi saat offline, draf tetap aman di perangkat, tetapi
+   baru bisa dilanjutkan setelah aplikasi dapat dibuka kembali (online).
