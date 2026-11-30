@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { requireProfile } from "@/lib/auth";
 import { canWrite } from "@/lib/types";
-import { getLegacyLogs, getProjectDetail, type ProjectDetail } from "@/lib/projects/queries";
+import { getLegacyLogs, getProjectDetail, getRecentReports, type ProjectDetail, type RecentReport } from "@/lib/projects/queries";
 import { persen, poin, rupiah, tanggal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
@@ -35,7 +35,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function Ringkasan({ d }: { d: ProjectDetail }) {
+function Ringkasan({ d, reports }: { d: ProjectDetail; reports: RecentReport[] }) {
   const v = d.view;
   const r = d.raw as Record<string, number | string | null>;
   const kontrak = Number(r.nilai_kontrak ?? 0);
@@ -96,6 +96,28 @@ function Ringkasan({ d }: { d: ProjectDetail }) {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="lg:col-span-2">
+        <CardHeader><CardTitle>Laporan progres mingguan terakhir</CardTitle></CardHeader>
+        <CardContent className="overflow-x-auto pt-2">
+          {reports.length === 0 ? <p className="text-sm text-muted">Belum ada laporan progres.</p> : (
+            <table className="w-full min-w-[30rem] text-left text-sm">
+              <thead className="text-xs text-muted"><tr><th className="py-1 font-semibold">Minggu</th><th className="py-1 text-right font-semibold">Aktual</th><th className="py-1 text-right font-semibold">Dilaporkan saat itu</th><th className="py-1 text-right font-semibold">Target</th><th className="py-1 text-right font-semibold">Deviasi</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {reports.map((r) => (
+                  <tr key={r.tanggal_minggu}>
+                    <td className="py-1.5 tabular">{tanggal(r.tanggal_minggu)}</td>
+                    <td className="py-1.5 text-right font-medium tabular">{persen(r.aktual_kumulatif, 2)}</td>
+                    <td className="py-1.5 text-right tabular text-muted">{persen(r.reported_progress, 2)}</td>
+                    <td className="py-1.5 text-right tabular">{persen(r.target_kumulatif)}</td>
+                    <td className={cn("py-1.5 text-right tabular", r.deviasi !== null && r.deviasi < 0 && "font-bold text-crit")}>{poin(r.deviasi)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader><CardTitle>Alert aktif ({d.alerts.length})</CardTitle></CardHeader>
@@ -220,6 +242,9 @@ export default async function ProyekDetailPage({
             {v.health_status ? <HealthBadge level={v.health_status} /> : null}
             <LifecycleBadge status={v.lifecycle_status} retensi={v.retensi_status} />
             {canWrite(profile.role) ? (
+              <Button asChild size="sm"><Link href={`/catat/${id}`}>Catat</Link></Button>
+            ) : null}
+            {canWrite(profile.role) ? (
               <Button asChild variant="outline" size="sm"><Link href={`/proyek/${id}/ubah`}><Pencil className="h-4 w-4" aria-hidden />Ubah</Link></Button>
             ) : null}
             {profile.role === "admin" ? (
@@ -248,7 +273,7 @@ export default async function ProyekDetailPage({
         ))}
       </div>
 
-      {tab === "ringkasan" ? <Ringkasan d={d} /> : null}
+      {tab === "ringkasan" ? <Ringkasan d={d} reports={await getRecentReports(id)} /> : null}
       {tab === "rab" ? (
         <RabTab
           projectId={id}

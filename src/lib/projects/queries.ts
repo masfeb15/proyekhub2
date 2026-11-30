@@ -134,3 +134,13 @@ export async function getLegacyLogs(projectId: number, page: number, pageSize = 
     .range(from, from + pageSize - 1);
   return { rows: (data ?? []) as { id: number; tanggal: string | null; pct_sebelum: number | null; pct_baru: number | null; tagihan: number | null; retensi: number | null; no_invoice: string | null; keterangan: string | null }[], count: count ?? 0 };
 }
+
+export interface RecentReport { tanggal_minggu: string; aktual_kumulatif: number; reported_progress: number; target_kumulatif: number | null; deviasi: number | null }
+export async function getRecentReports(projectId: number): Promise<RecentReport[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("v_project_deviation").select("tanggal_minggu, aktual_kumulatif, reported_progress, target_kumulatif, deviasi").eq("project_id", projectId).order("tanggal_minggu", { ascending: false }).limit(8);
+  return ((data ?? []) as Record<string, number | string | null>[]).map((r) => ({
+    tanggal_minggu: String(r.tanggal_minggu), aktual_kumulatif: Number(r.aktual_kumulatif), reported_progress: Number(r.reported_progress),
+    target_kumulatif: r.target_kumulatif === null ? null : Number(r.target_kumulatif), deviasi: r.deviasi === null ? null : Number(r.deviasi),
+  }));
+}

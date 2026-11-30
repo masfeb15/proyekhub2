@@ -1,6 +1,7 @@
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
+import { PhotoQueueProvider } from "@/components/catat/photo-queue-provider";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +16,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     .is("diselesaikan_pada", null);
 
   return (
-    <AppShell profile={profile} alertCount={count ?? 0}>
-      {children}
-    </AppShell>
+    <PhotoQueueProvider>
+      <AppShell profile={profile} alertCount={count ?? 0}>
+        {children}
+      </AppShell>
+    </PhotoQueueProvider>
   );
 }
