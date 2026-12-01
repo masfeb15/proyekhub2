@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Image as ImageIcon, X } from "lucide-react";
 import { compressImage } from "@/lib/photos/compress";
 import { idbPhotoStore } from "@/lib/photos/idb-store";
-import { buildPhotoPath, MAX_PHOTO_BYTES } from "@/lib/photos/path";
+import { ALLOWED_PHOTO_MIME, buildPhotoPath, extForMime, MAX_PHOTO_BYTES } from "@/lib/photos/path";
 import type { PhotoRecord, PhotoTarget } from "@/lib/photos/queue";
 import { todayIso } from "@/lib/catat/week";
 import { Button } from "@/components/ui/button";
@@ -48,13 +48,27 @@ export function PhotoPicker({ projectId, draftKey, itemKey, directTarget, label 
     try {
       for (const f of Array.from(files)) {
         if (!f.type.startsWith("image/")) { setError("Hanya berkas gambar yang dapat dilampirkan."); continue; }
-        const { blob } = await compressImage(f);
+        // Kompres dulu; bila peramban tidak mendukung, simpan berkas asli (jika formatnya diizinkan dan tidak terlalu besar)
+        let blob: Blob = f;
+        let mime = f.type;
+        try {
+          blob = (await compressImage(f)).blob;
+          mime = "image/jpeg";
+        } catch (err) {
+          const okFormat = (ALLOWED_PHOTO_MIME as readonly string[]).includes(f.type);
+          if (!okFormat) {
+            setError(/heic|heif/i.test(f.type) ? "Format foto HEIC belum didukung. Di iPhone: Pengaturan › Kamera › Format › pilih \"Paling Kompatibel\"." : `Format foto ${f.type || "tidak dikenal"} tidak didukung.`);
+            continue;
+          }
+          if (f.size > MAX_PHOTO_BYTES) { setError("Foto terlalu besar dan tidak dapat dikompres di peramban ini."); continue; }
+          setError(`Foto disimpan tanpa kompresi (${err instanceof Error ? `${err.name}: ${err.message}` : "peramban tidak mendukung kompresi"}).`);
+        }
         if (blob.size > MAX_PHOTO_BYTES) { setError("Foto terlalu besar."); continue; }
         const id = crypto.randomUUID();
         const taken = f.lastModified ? new Date(f.lastModified).toISOString() : new Date().toISOString();
         const rec: PhotoRecord = {
-          id, projectId, blob, mime: "image/jpeg", size: blob.size, takenAt: taken,
-          path: buildPhotoPath(projectId, todayIso(), id),
+          id, projectId, blob, mime, size: blob.size, takenAt: taken,
+          path: buildPhotoPath(projectId, todayIso(), id, extForMime(mime)),
           target: directTarget ?? { type: "pending", draftKey: draftKey ?? "", itemKey },
           status: directTarget ? "menunggu" : "draf", stored: false, attempts: 0, createdAt: new Date().toISOString(),
         };
@@ -64,7 +78,7 @@ export function PhotoPicker({ projectId, draftKey, itemKey, directTarget, label 
       await refresh();
       if (directTarget) void flush();
     } catch (e) {
-      setError(e instanceof Error ? `Foto tidak dapat diproses: ${e.message}` : "Foto tidak dapat diproses.");
+      setError(e instanceof Error ? `Foto tidak dapat diproses: ${e.name}: ${e.message}` : "Foto tidak dapat diproses.");
     } finally {
       setBusy(false);
       if (cam.current) cam.current.value = "";
