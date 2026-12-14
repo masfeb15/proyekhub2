@@ -15,6 +15,8 @@ import { ConfirmSubmit } from "@/components/confirm-button";
 import { LifecycleBadge, SmallTag } from "@/components/projects/badges";
 import { deleteProject } from "../actions";
 import { getRabOverview } from "@/lib/rab/queries";
+import { getBreakdown, getSCurve } from "@/lib/projects/analysis";
+import { BreakdownTab, SCurveTab } from "@/components/projects/analysis-tabs";
 import { RabTab } from "@/components/rab/rab-tab";
 
 export const metadata: Metadata = { title: "Detail proyek" };
@@ -22,6 +24,8 @@ export const dynamic = "force-dynamic";
 
 const TABS = [
   { key: "ringkasan", label: "Ringkasan" },
+  { key: "kurva", label: "Kurva S" },
+  { key: "progres", label: "Progres" },
   { key: "rab", label: "RAB" },
   { key: "riwayat", label: "Riwayat lama" },
 ] as const;
@@ -274,6 +278,8 @@ export default async function ProyekDetailPage({
       </div>
 
       {tab === "ringkasan" ? <Ringkasan d={d} reports={await getRecentReports(id)} /> : null}
+      {tab === "kurva" ? <SCurveTab data={await getSCurve(id)} projectId={id} /> : null}
+      {tab === "progres" ? <BreakdownTab data={await getBreakdown(id)} projectId={id} /> : null}
       {tab === "rab" ? (
         <RabTab
           projectId={id}
