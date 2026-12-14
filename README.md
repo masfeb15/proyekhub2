@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 3 — Mencatat di HP** (proyek, RAB, progres mingguan, catatan, kendala, foto).
-Dashboard lengkap, Kurva S, Alert, Laporan, dan Pengaturan lanjutan dikerjakan di tonggak berikutnya.
+**Status: Tonggak 4A — Dashboard** (proyek, RAB, pencatatan di HP, dashboard eksekutif, Kurva S, alert).
+Jadwal/Gantt, Laporan, dan Pengaturan lanjutan dikerjakan di tonggak berikutnya.
 
 ---
 
@@ -139,3 +139,18 @@ Tanggal BA/BAST di luar tahun 2000-2100 (mis. 1900) dikosongkan. Kolom opsional 
    (saat aplikasi terbuka dan online). Lencana "foto menunggu" tampil di bilah atas bila ada antrean.
 5. **Batasan:** halaman tidak disimpan untuk dibuka offline. Bila Anda menutup aplikasi saat offline, draf tetap aman di perangkat, tetapi
    baru bisa dilanjutkan setelah aplikasi dapat dibuka kembali (online).
+
+---
+
+## K. Tonggak 4A: dashboard, Kurva S, alert
+
+1. **Jalankan migrasi** `supabase/migrations/0010_dashboard.sql` (SQL Editor, role `postgres`), lalu uji dengan
+   `supabase/tests/0010_dashboard_test.sql` (hasil benar: galat berawalan `LULUS`).
+2. Unggah folder `src` dan `supabase`, serta `package.json`, `package-lock.json` (ada pustaka grafik baru, Recharts), dan `README.md`.
+3. **Dashboard (`/`):** 9 kartu KPI, panel "Perlu tindakan segera", Kurva S portofolio, komposisi kesehatan, progres bulanan, peringkat,
+   dan kinerja per Wilayah/Area/Jenis/Project Manager. Filter: status, wilayah, area, jenis, PM, tahun kontrak, periode grafik.
+   Kartu On Track/Warning/Critical menautkan ke daftar proyek dengan filter yang sama.
+4. **Cara menghitung:** progres portofolio = rata-rata **berbobot nilai kontrak** dari laporan terbaru tiap proyek; hanya proyek yang
+   sudah dilaporkan (aktual) atau bertarget (target) yang ikut, dan cakupannya ditampilkan. Nilai terealisasi = Σ kontrak × progres.
+5. **Detail proyek:** tab **Kurva S** (target vs aktual per minggu) dan **Progres** (per kategori MEP, per bagian RAB, item dengan sisa
+   bobot terbesar). **Alert (`/alert`):** daftar aktif dan riwayat 30 hari, filter level dan wilayah, tombol "sudah dilihat".
