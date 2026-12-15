@@ -154,3 +154,10 @@ Tanggal BA/BAST di luar tahun 2000-2100 (mis. 1900) dikosongkan. Kolom opsional 
    sudah dilaporkan (aktual) atau bertarget (target) yang ikut, dan cakupannya ditampilkan. Nilai terealisasi = Σ kontrak × progres.
 5. **Detail proyek:** tab **Kurva S** (target vs aktual per minggu) dan **Progres** (per kategori MEP, per bagian RAB, item dengan sisa
    bobot terbesar). **Alert (`/alert`):** daftar aktif dan riwayat 30 hari, filter level dan wilayah, tombol "sudah dilihat".
+
+### K.1 Penyempurnaan dashboard (migrasi 0011)
+
+Jalankan `supabase/migrations/0011_dashboard_refine.sql`, lalu `supabase/tests/0011_dashboard_refine_test.sql` (hasil benar: galat berawalan `LULUS`).
+Perubahan: (1) "belum bertanggal" kini selaras dengan pembuat target: proyek lengkap bila punya tanggal mulai dan (tanggal BAST atau target selesai);
+(2) Target progres di KPI dan tabel kelompok memakai **target minggu berjalan** sehingga sejalan dengan grafik; (3) proyek yang belum dilaporkan dan tanpa alert
+dihitung "Belum dilaporkan", bukan "On Track"; (4) label sumbu grafik tidak terpotong; (5) filter "Laporan progres" pada daftar proyek.

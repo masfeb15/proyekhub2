@@ -30,4 +30,11 @@ describe("listHref", () => {
     expect(listHref("/proyek", f)).toBe("/proyek?q=rs&status=semua&page=2");
     expect(listHref("/proyek", f, { page: 1 })).toBe("/proyek?q=rs&status=semua");
   });
+
+  it("filter laporan: hanya 'ada' atau 'belum' yang diterima dan ikut tautan", () => {
+    expect(parseListParams({ lapor: "ada" }).lapor).toBe("ada");
+    expect(parseListParams({ lapor: "belum" }).lapor).toBe("belum");
+    expect(parseListParams({ lapor: "x" }).lapor).toBeNull();
+    expect(listHref("/proyek", parseListParams({ lapor: "belum", health: "on_track" }))).toBe("/proyek?health=on_track&lapor=belum");
+  });
 });

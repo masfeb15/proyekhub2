@@ -83,6 +83,8 @@ export async function listProjects(f: ListParams): Promise<{ rows: ProjectListRo
   if (f.tahun) q = q.eq("tahun_kontrak", f.tahun);
   if (f.health) q = q.eq("health_status", f.health);
   if (f.lengkapi) q = q.eq("perlu_dilengkapi", true);
+  if (f.lapor === "ada") q = q.not("aktual", "is", null);
+  if (f.lapor === "belum") q = q.is("aktual", null);
 
   switch (f.sort) {
     case "kode_asc": q = q.order("kode", { ascending: true }); break;

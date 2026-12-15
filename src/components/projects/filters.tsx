@@ -19,7 +19,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 /** Formulir filter (GET) agar hasilnya bisa dibagikan lewat tautan dan tetap bekerja tanpa JavaScript. */
 export function ProjectFilters({ f, opts, resetHref }: { f: ListParams; opts: FilterOptions; resetHref: string }) {
-  const activeCount = [f.wilayah, f.area, f.jenis, f.pm, f.tahun, f.health, f.lengkapi || null, f.status !== "aktif" ? 1 : null].filter(Boolean).length;
+  const activeCount = [f.wilayah, f.area, f.jenis, f.pm, f.tahun, f.health, f.lapor, f.lengkapi || null, f.status !== "aktif" ? 1 : null].filter(Boolean).length;
   return (
     <form method="get" className="mb-4 rounded-xl border border-line bg-white p-3">
       <div className="flex gap-2">
@@ -83,6 +83,13 @@ export function ProjectFilters({ f, opts, resetHref }: { f: ListParams; opts: Fi
               <option value="critical">Critical</option>
               <option value="warning">Warning</option>
               <option value="on_track">On Track</option>
+            </Select>
+          </Field>
+          <Field label="Laporan progres">
+            <Select name="lapor" defaultValue={f.lapor ?? ""}>
+              <option value="">Semua</option>
+              <option value="ada">Sudah dilaporkan</option>
+              <option value="belum">Belum dilaporkan</option>
             </Select>
           </Field>
           <Field label="Urutkan">

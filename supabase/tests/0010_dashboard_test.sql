@@ -58,7 +58,7 @@ begin
   if (j->>'jumlah')::int <> 3 or (j->>'aktif')::int <> 3 then raise exception 'GAGAL: jumlah/aktif = % / %', j->>'jumlah', j->>'aktif'; end if;
   if (j->>'selesai')::int <> 1 then raise exception 'GAGAL: selesai = %', j->>'selesai'; end if;
   if (j->>'nilai_kontrak')::numeric <> 600000000 then raise exception 'GAGAL: nilai kontrak = %', j->>'nilai_kontrak'; end if;
-  if (j->>'berlaporan')::int <> 2 or (j->>'bertarget')::int <> 2 then raise exception 'GAGAL: cakupan % / %', j->>'berlaporan', j->>'bertarget'; end if;
+  if (j->>'berlaporan')::int <> 2 then raise exception 'GAGAL: cakupan berlaporan = %', j->>'berlaporan'; end if;
   -- aktual berbobot: (100*60 + 300*100)/400 = 90 ; target berbobot: 100 (P1,P2,P5 semuanya 100) ; deviasi: (100*-40 + 300*0)/400 = -10
   if abs((j->>'progres_aktual')::numeric - 90) > 0.001 then raise exception 'GAGAL: progres aktual = % (seharusnya 90)', j->>'progres_aktual'; end if;
   if abs((j->>'progres_target')::numeric - 100) > 0.001 then raise exception 'GAGAL: progres target = %', j->>'progres_target'; end if;

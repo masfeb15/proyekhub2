@@ -51,21 +51,21 @@ function RankList({ rows, mode }: { rows: DashProjectRow[]; mode: "progres" | "d
 function GroupTable({ rows }: { rows: DashGroup[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[34rem] text-left text-sm">
+      <table className="w-full text-left text-xs sm:min-w-[34rem] sm:text-sm">
         <thead className="border-b border-line text-xs text-muted">
-          <tr><th className="py-1.5 font-semibold">Kelompok</th><th className="py-1.5 text-right font-semibold">Proyek</th><th className="py-1.5 text-right font-semibold">Nilai kontrak</th><th className="py-1.5 text-right font-semibold">Aktual</th><th className="py-1.5 text-right font-semibold">Target</th><th className="py-1.5 text-right font-semibold">Deviasi</th><th className="py-1.5 text-right font-semibold">Crit.</th><th className="py-1.5 text-right font-semibold">Warn.</th></tr>
+          <tr><th className="py-1.5 font-semibold">Kelompok</th><th className="py-1.5 text-right font-semibold">Proyek</th><th className="hidden py-1.5 text-right font-semibold sm:table-cell">Nilai kontrak</th><th className="py-1.5 text-right font-semibold">Aktual</th><th className="py-1.5 text-right font-semibold">Target</th><th className="py-1.5 text-right font-semibold">Deviasi</th><th className="py-1.5 text-right font-semibold">Crit.</th><th className="hidden py-1.5 text-right font-semibold sm:table-cell">Warn.</th></tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((g) => (
             <tr key={g.grup}>
               <td className="py-1.5 font-medium">{g.grup}</td>
               <td className="py-1.5 text-right tabular">{g.n}</td>
-              <td className="py-1.5 text-right tabular">{rupiahRingkas(g.nilai)}</td>
+              <td className="hidden py-1.5 text-right tabular sm:table-cell">{rupiahRingkas(g.nilai)}</td>
               <td className="py-1.5 text-right tabular">{persen(g.aktual)}</td>
               <td className="py-1.5 text-right tabular">{persen(g.target)}</td>
               <td className={cn("py-1.5 text-right tabular", (g.deviasi ?? 0) < 0 && "font-bold text-crit")}>{poin(g.deviasi)}</td>
               <td className={cn("py-1.5 text-right tabular", g.critical > 0 && "font-bold text-crit")}>{g.critical}</td>
-              <td className={cn("py-1.5 text-right tabular", g.warning > 0 && "text-warn")}>{g.warning}</td>
+              <td className={cn("hidden py-1.5 text-right tabular sm:table-cell", g.warning > 0 && "text-warn")}>{g.warning}</td>
             </tr>
           ))}
         </tbody>
@@ -102,21 +102,22 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section aria-label="Indikator utama" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Kpi label="Proyek aktif" value={String(kpi.aktif)} sub={kpi.jumlah !== kpi.aktif ? `dari ${kpi.jumlah} proyek terfilter` : "Planning + In Progress"} href={drillHref("/proyek", p)} />
         <Kpi label="Total nilai kontrak" value={rupiahRingkas(kpi.nilai_kontrak)} sub={`${rupiah(kpi.nilai_kontrak)} · sebelum PPN`} />
-        <Kpi label="Target progres" value={persen(kpi.progres_target)} sub={`dari ${kpi.bertarget} proyek bertarget`} />
-        <Kpi label="Realisasi progres" value={persen(kpi.progres_aktual)} sub={<>{kpi.deviasi !== null ? <span className={cn("font-semibold", kpi.deviasi < 0 ? "text-crit" : "text-ok")}>{poin(kpi.deviasi)}</span> : null}{kpi.deviasi !== null ? " · " : ""}dari {kpi.berlaporan} proyek dilaporkan</>} />
+        <Kpi label="Target progres (minggu ini)" value={persen(kpi.progres_target)} sub={`dari ${kpi.bertarget} proyek bertarget`} />
+        <Kpi label="Realisasi progres" value={persen(kpi.progres_aktual)} sub={<>dari {kpi.berlaporan} proyek dilaporkan{kpi.deviasi !== null ? <> · <span className={cn("font-semibold", kpi.deviasi < 0 ? "text-crit" : "text-ok")}>{poin(kpi.deviasi)}</span> vs target</> : null}</>} />
         <Kpi label="Nilai terealisasi" value={rupiahRingkas(kpi.nilai_terealisasi)} sub="kontrak × progres, proyek dilaporkan" />
         <Kpi label="Proyek selesai" value={String(kpi.selesai)} sub="Completed pada filter ini" href={drillHref("/proyek", { ...p, status: "completed" })} />
-        <Kpi label="On Track" value={String(kpi.on_track)} tone="ok" href={drillHref("/proyek", p, { health: "on_track" })} sub="deviasi dalam batas" />
+        <Kpi label="On Track" value={String(kpi.on_track)} tone="ok" href={drillHref("/proyek", p, { health: "on_track", lapor: "ada" })} sub="sudah dilaporkan, deviasi dalam batas" />
+        <Kpi label="Belum dilaporkan" value={String(kpi.belum_lapor)} href={drillHref("/proyek", p, { health: "on_track", lapor: "belum" })} sub="belum ada laporan progres" />
         <Kpi label="Warning" value={String(kpi.warning)} tone="warn" href={drillHref("/proyek", p, { health: "warning" })} sub="perlu dipantau" />
         <Kpi label="Critical" value={String(kpi.critical)} tone="crit" href={drillHref("/proyek", p, { health: "critical" })} sub="perlu tindakan" />
       </section>
 
-      {(sisaLapor > 0 && p.status === "aktif") || kpi.perlu_dilengkapi > 0 ? (
+      {sisaLapor > 0 || kpi.perlu_dilengkapi > 0 ? (
         <p className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm text-muted">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
           <span>
-            Progres dihitung hanya dari proyek yang sudah dilaporkan ({kpi.berlaporan} dari {kpi.aktif} aktif).
-            {kpi.perlu_dilengkapi > 0 ? <> {kpi.perlu_dilengkapi} proyek aktif belum bertanggal mulai/target sehingga belum punya target — <Link className="font-semibold text-brand-700 underline" href={drillHref("/proyek", p, { lengkapi: "1" })}>lengkapi tanggalnya</Link>.</> : null}
+            Realisasi dihitung dari proyek yang sudah dilaporkan ({kpi.berlaporan} dari {kpi.aktif} aktif); target dari proyek yang punya jadwal ({kpi.bertarget}).
+            {kpi.perlu_dilengkapi > 0 ? <> {kpi.perlu_dilengkapi} proyek aktif belum punya tanggal mulai atau tanggal selesai/BAST, sehingga belum bisa diberi target — <Link className="font-semibold text-brand-700 underline" href={drillHref("/proyek", p, { lengkapi: "1" })}>lengkapi tanggalnya</Link>.</> : null}
           </span>
         </p>
       ) : null}
@@ -161,7 +162,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
         <Card>
           <CardHeader><CardTitle>Komposisi kesehatan proyek</CardTitle></CardHeader>
-          <CardContent className="pt-2"><StatusDonut onTrack={kpi.on_track} warning={kpi.warning} critical={kpi.critical} /></CardContent>
+          <CardContent className="pt-2"><StatusDonut onTrack={kpi.on_track} warning={kpi.warning} critical={kpi.critical} belumLapor={kpi.belum_lapor} /></CardContent>
         </Card>
         <Card className="lg:col-span-3">
           <CardHeader><CardTitle>Perkembangan progres bulanan</CardTitle></CardHeader>

@@ -13,6 +13,7 @@ export interface ListParams {
   tahun: number | null;
   health: "on_track" | "warning" | "critical" | null;
   lengkapi: boolean;
+  lapor: "ada" | "belum" | null;
   sort: SortKey;
   page: number;
 }
@@ -44,6 +45,7 @@ export function parseListParams(raw: Raw): ListParams {
     tahun: id(raw.tahun),
     health: health && (HEALTH as readonly string[]).includes(health) ? health : null,
     lengkapi: one(raw.lengkapi) === "1",
+    lapor: one(raw.lapor) === "ada" || one(raw.lapor) === "belum" ? (one(raw.lapor) as "ada" | "belum") : null,
     sort: SORTS.includes(sort) ? sort : "tahun_desc",
     page: Number.isInteger(page) && page > 0 ? page : 1,
   };
@@ -67,6 +69,7 @@ export function listHref(base: string, f: ListParams, changes: Partial<ListParam
   if (p.tahun) u.set("tahun", String(p.tahun));
   if (p.health) u.set("health", p.health);
   if (p.lengkapi) u.set("lengkapi", "1");
+  if (p.lapor) u.set("lapor", p.lapor);
   if (p.sort !== "tahun_desc") u.set("sort", p.sort);
   if (p.page > 1) u.set("page", String(p.page));
   const s = u.toString();

@@ -28,6 +28,8 @@ describe("grafik dashboard", () => {
     expect(screen.getByRole("img", { name: "Kurva S portofolio" })).toBeTruthy();
     expect(container.querySelector("svg")).toBeTruthy();
     expect(container.querySelectorAll(".recharts-line").length).toBe(2);
+    expect(container.textContent).toContain("Hari ini");                    // penanda minggu berjalan ada
+    expect(container.textContent).toContain("100%");                        // label sumbu Y tidak terpotong menjadi "00%"
   });
   it("MonthlyBars dan GroupBars: kosong → keterangan; berisi → batang untuk target dan aktual", () => {
     render(<MonthlyBars data={[]} />);
@@ -43,7 +45,10 @@ describe("grafik dashboard", () => {
     render(<StatusDonut onTrack={0} warning={0} critical={0} />);
     expect(screen.getByText(/Belum ada proyek aktif/)).toBeTruthy();
     cleanup();
-    render(<StatusDonut onTrack={30} warning={8} critical={4} />);
-    expect(screen.getByRole("img", { name: /30 On Track, 8 Warning, 4 Critical/ })).toBeTruthy();
+    render(<StatusDonut onTrack={30} warning={8} critical={4} belumLapor={150} />);
+    expect(screen.getByRole("img", { name: /30 On Track, 8 Warning, 4 Critical, 150 belum dilaporkan/ })).toBeTruthy();
+    cleanup();
+    render(<StatusDonut onTrack={0} warning={0} critical={0} belumLapor={5} />);   // hanya proyek belum dilaporkan: tetap tampil
+    expect(screen.queryByText(/Belum ada proyek aktif/)).toBeNull();
   });
 });
