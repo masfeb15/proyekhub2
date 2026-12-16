@@ -62,3 +62,41 @@ describe("parseProgressLog", () => {
     expect(r.rows[0]).toMatchObject({ kode: "100", tanggal: "2025-03-01", pct_sebelum: 0, pct_baru: 30, tagihan: 1000, no_invoice: "INV-1" });
   });
 });
+
+describe("parseProjectDatabase: kolom tanggal proyek", () => {
+  const base = (hdr: string[], vals: unknown[]) => [["Proyek", "Kode", "Status", "TGL BA / BAST", ...hdr], ["RS X", "900", "PROGRESS", null, ...vals]];
+  const run = (t: unknown[][]) => { const r = parseProjectDatabase(t as never); if ("error" in r) throw new Error(r.error); return r; };
+
+  it('mengenali "Tgl Mulai" dan "Tgl Target Selesai" (format file Sandana) sebagai tanggal sungguhan', () => {
+    const r = run(base(["Tgl Mulai", "Tgl Target Selesai"], [d(2026, 11, 19), d(2027, 1, 19)]));
+    expect(r.rows[0]).toMatchObject({ tgl_mulai: "2026-11-19", target_selesai: "2027-01-19" });
+    expect(r.ringkasan).toMatchObject({ punyaTanggalMulaiTarget: true, tanpaTanggalAktif: 0, tanggalBertentangan: 0 });
+  });
+  it("mengenali variasi judul lain (Target Selesai, Tanggal Selesai, Tanggal Mulai)", () => {
+    for (const [m, t] of [["Mulai", "Target Selesai"], ["Tanggal Mulai", "Tanggal Selesai"], ["Tgl. Mulai", "Tgl. Target"]]) {
+      const r = run(base([m, t], [d(2026, 1, 5), d(2026, 3, 5)]));
+      expect(r.rows[0], `${m}/${t}`).toMatchObject({ tgl_mulai: "2026-01-05", target_selesai: "2026-03-05" });
+    }
+  });
+  it("sel kosong atau tanggal di luar rentang dikosongkan; proyek aktif tanpa tanggal dihitung", () => {
+    const r = run(base(["Tgl Mulai", "Tgl Target Selesai"], [null, d(1900, 1, 1)]));
+    expect(r.rows[0]).toMatchObject({ tgl_mulai: null, target_selesai: null });
+    expect(r.ringkasan).toMatchObject({ tanpaTanggalAktif: 1, tanggalTidakValid: 1 });
+  });
+  it("target selesai lebih awal dari mulai: target dikosongkan, baris tetap diimpor, ada peringatan", () => {
+    const r = run(base(["Tgl Mulai", "Tgl Target Selesai"], [d(2026, 12, 10), d(2026, 12, 1)]));
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ tgl_mulai: "2026-12-10", target_selesai: null });
+    expect(r.ringkasan.tanggalBertentangan).toBe(1);
+    expect(r.peringatan.join(" ")).toContain("saling bertentangan");
+  });
+  it("BAST lebih awal dari mulai: BAST dikosongkan (bukan menggagalkan baris)", () => {
+    const t = [["Proyek", "Kode", "Status", "TGL BA / BAST", "Tgl Mulai", "Tgl Target Selesai"], ["RS Y", "901", "PROGRESS", d(2026, 11, 24), d(2026, 12, 10), d(2027, 2, 1)]];
+    const r = run(t);
+    expect(r.rows[0]).toMatchObject({ tgl_mulai: "2026-12-10", target_selesai: "2027-02-01", tgl_bast: null });
+    expect(r.ringkasan.tanggalBertentangan).toBe(1);
+  });
+  it("tanpa kolom tanggal proyek: punyaTanggalMulaiTarget false", () => {
+    expect(run(base([], [])).ringkasan.punyaTanggalMulaiTarget).toBe(false);
+  });
+});

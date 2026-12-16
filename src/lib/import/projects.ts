@@ -38,6 +38,7 @@ export interface ProjectParseResult {
     kodeGanda: number;
     tanggalTidakValid: number;
     tanpaTanggalAktif: number; // proyek PROGRESS tanpa tanggal mulai/target
+    tanggalBertentangan: number; // baris yang BAST/target-nya lebih awal dari tanggal mulai (dikosongkan)
     punyaTanggalMulaiTarget: boolean;
   };
   peringatan: string[];
@@ -56,9 +57,14 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
   const kodeCount = new Map<string, number>();
   const fpCount = new Map<string, number>();
   const peringatan: string[] = [];
-  let dilewati = 0, tanpaKode = 0, kodeGanda = 0, tanggalTidakValid = 0, tanpaTanggalAktif = 0;
-  const punyaMulai = "tglmulai" in c || "mulai" in c;
-  const punyaTarget = "targetselesai" in c || "target" in c;
+  let dilewati = 0, tanpaKode = 0, kodeGanda = 0, tanggalTidakValid = 0, tanpaTanggalAktif = 0, bastSebelumMulai = 0, targetSebelumMulai = 0;
+  const contohTidakKonsisten: string[] = [];
+  // Judul kolom bisa bervariasi ("Tgl Mulai", "Tgl Target Selesai", "Target Selesai", ...); kunci sudah dinormalisasi (huruf kecil, tanpa spasi/tanda baca).
+  const MULAI_KEYS = ["tglmulai", "tanggalmulai", "mulai", "tglmulaiproyek", "startdate"];
+  const TARGET_KEYS = ["tgltargetselesai", "tanggaltargetselesai", "targetselesai", "tgltarget", "tglselesai", "tanggalselesai", "targetselesaiproyek", "target", "enddate"];
+  const punyaMulai = MULAI_KEYS.some((k) => k in c);
+  const punyaTarget = TARGET_KEYS.some((k) => k in c);
+  const pick = (row: Cell[], keys: string[]): Cell => { for (const k of keys) { const v = get(row, k); if (v !== null && v !== undefined && v !== "") return v; } return null; };
 
   for (let i = header.index + 1; i < table.length; i++) {
     const r = table[i];
@@ -89,9 +95,12 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
     }
 
     const bast = isoDate(get(r, "tglbabast") ?? get(r, "tglbast") ?? get(r, "bast"));
-    const mulai = isoDate(get(r, "tglmulai") ?? get(r, "mulai"));
-    const target = isoDate(get(r, "targetselesai") ?? get(r, "target"));
+    const mulai = isoDate(pick(r, MULAI_KEYS));
+    const target = isoDate(pick(r, TARGET_KEYS));
     if (bast.invalid || mulai.invalid || target.invalid) tanggalTidakValid++;
+    // Tanggal yang saling bertentangan tidak boleh menggagalkan seluruh baris (database menolaknya): bagian yang janggal dikosongkan.
+    if (mulai.value && bast.value && bast.value < mulai.value) { bastSebelumMulai++; if (contohTidakKonsisten.length < 5) contohTidakKonsisten.push(`${kodeFinal ?? nama} (BAST ${bast.value} < mulai ${mulai.value})`); bast.value = null; }
+    if (mulai.value && target.value && target.value < mulai.value) { targetSebelumMulai++; if (contohTidakKonsisten.length < 5) contohTidakKonsisten.push(`${kodeFinal ?? nama} (target ${target.value} < mulai ${mulai.value})`); target.value = null; }
 
     let progres = num(get(r, "progress"));
     if (progres !== null) progres = Math.min(100, Math.max(0, progres));
@@ -126,10 +135,13 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
     });
   }
 
+  if (bastSebelumMulai + targetSebelumMulai > 0) {
+    peringatan.push(`${bastSebelumMulai + targetSebelumMulai} baris punya tanggal yang saling bertentangan (BAST atau target selesai lebih awal dari tanggal mulai); tanggal yang janggal itu dikosongkan agar baris tetap terimpor. Contoh: ${contohTidakKonsisten.join("; ")}.`);
+  }
   if (tanggalTidakValid > 0) peringatan.push(`${tanggalTidakValid} baris punya tanggal tidak valid (di luar tahun 2000-2100); tanggal itu dikosongkan.`);
   return {
     rows,
-    ringkasan: { totalBaris: table.length - header.index - 1, diimpor: rows.length, dilewati, perStatus, tanpaKode, kodeGanda, tanggalTidakValid, tanpaTanggalAktif, punyaTanggalMulaiTarget: punyaMulai && punyaTarget },
+    ringkasan: { totalBaris: table.length - header.index - 1, diimpor: rows.length, dilewati, perStatus, tanpaKode, kodeGanda, tanggalTidakValid, tanpaTanggalAktif, tanggalBertentangan: bastSebelumMulai + targetSebelumMulai, punyaTanggalMulaiTarget: punyaMulai && punyaTarget },
     peringatan,
   };
 }

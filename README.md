@@ -175,3 +175,10 @@ dihitung "Belum dilaporkan", bukan "On Track"; (4) label sumbu grafik tidak terp
 4. **Alert** "Aktivitas terlambat" menyala otomatis (critical bila 3 atau lebih aktivitas terlambat) dan menutup sendiri saat kondisinya pulih.
 5. **Perubahan aturan target (0013):** untuk proyek yang sedang berjalan, tanggal akhir target adalah **Target Selesai**; tanggal BAST hanya cadangan bila
    Target Selesai kosong (untuk proyek selesai tetap BAST). Target otomatis semua proyek dihitung ulang; target yang diubah manual dipertahankan.
+
+### L.1 Impor database proyek dengan tanggal (perbaikan)
+
+Berkas Excel database proyek boleh memuat kolom **Tgl Mulai** dan **Tgl Target Selesai** (juga dikenali: Target Selesai, Tanggal Mulai, Tanggal Selesai).
+Impor lewat **Pengaturan → Impor data**, mode **perbarui data proyek yang sudah ada**. Tanggal yang terisi di berkas mengisi proyek; tanggal kosong tidak menghapus
+tanggal yang sudah ada di sistem. Baris yang BAST atau target selesainya lebih awal dari tanggal mulai tetap diimpor dengan tanggal yang janggal itu dikosongkan
+(muncul sebagai peringatan). Jalankan juga `0014_dashboard_perf.sql` (dashboard lebih cepat; hasil identik).
