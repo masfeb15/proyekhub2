@@ -17,6 +17,8 @@ import { deleteProject } from "../actions";
 import { getRabOverview } from "@/lib/rab/queries";
 import { getBreakdown, getSCurve } from "@/lib/projects/analysis";
 import { BreakdownTab, SCurveTab } from "@/components/projects/analysis-tabs";
+import { getSchedule } from "@/lib/schedule/queries";
+import { ScheduleTab } from "@/components/schedule/schedule-tab";
 import { RabTab } from "@/components/rab/rab-tab";
 
 export const metadata: Metadata = { title: "Detail proyek" };
@@ -26,6 +28,7 @@ const TABS = [
   { key: "ringkasan", label: "Ringkasan" },
   { key: "kurva", label: "Kurva S" },
   { key: "progres", label: "Progres" },
+  { key: "jadwal", label: "Jadwal" },
   { key: "rab", label: "RAB" },
   { key: "riwayat", label: "Riwayat lama" },
 ] as const;
@@ -280,6 +283,15 @@ export default async function ProyekDetailPage({
       {tab === "ringkasan" ? <Ringkasan d={d} reports={await getRecentReports(id)} /> : null}
       {tab === "kurva" ? <SCurveTab data={await getSCurve(id)} projectId={id} /> : null}
       {tab === "progres" ? <BreakdownTab data={await getBreakdown(id)} projectId={id} /> : null}
+      {tab === "jadwal" ? (
+        <ScheduleTab
+          data={await getSchedule(id)}
+          projectId={id}
+          canEdit={canWrite(profile.role)}
+          pesan={typeof sp.jadwal_pesan === "string" ? sp.jadwal_pesan : undefined}
+          galat={typeof sp.jadwal_galat === "string" ? sp.jadwal_galat : undefined}
+        />
+      ) : null}
       {tab === "rab" ? (
         <RabTab
           projectId={id}

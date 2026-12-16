@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 4A — Dashboard** (proyek, RAB, pencatatan di HP, dashboard eksekutif, Kurva S, alert).
-Jadwal/Gantt, Laporan, dan Pengaturan lanjutan dikerjakan di tonggak berikutnya.
+**Status: Tonggak 4B — Jadwal dan Gantt** (proyek, RAB, pencatatan di HP, dashboard, Kurva S, alert, jadwal aktivitas, milestone, Gantt).
+Laporan (Excel/PDF/CSV), Pengaturan lanjutan, dan manajemen pengguna dikerjakan di tonggak berikutnya.
 
 ---
 
@@ -161,3 +161,17 @@ Jalankan `supabase/migrations/0011_dashboard_refine.sql`, lalu `supabase/tests/0
 Perubahan: (1) "belum bertanggal" kini selaras dengan pembuat target: proyek lengkap bila punya tanggal mulai dan (tanggal BAST atau target selesai);
 (2) Target progres di KPI dan tabel kelompok memakai **target minggu berjalan** sehingga sejalan dengan grafik; (3) proyek yang belum dilaporkan dan tanpa alert
 dihitung "Belum dilaporkan", bukan "On Track"; (4) label sumbu grafik tidak terpotong; (5) filter "Laporan progres" pada daftar proyek.
+
+---
+
+## L. Tonggak 4B: jadwal, milestone, Gantt
+
+1. **Jalankan migrasi** `0012_schedule.sql` lalu `0013_target_end_date.sql` (SQL Editor, role `postgres`), dan ujinya
+   `tests/0012_schedule_test.sql` serta `tests/0013_target_end_date_test.sql` (hasil benar: galat berawalan `LULUS`).
+2. Unggah folder `src` dan `supabase` serta `README.md`.
+3. **Detail proyek → tab Jadwal:** ringkasan status, diagram **Gantt** (batang rencana, bagian selesai berwarna menurut status, garis aktual,
+   milestone, garis hari ini), daftar aktivitas dengan tindakan cepat (Mulai hari ini, Simpan %, Tandai selesai, Ubah/Hapus), dan milestone.
+   Tombol **Buat draf jadwal dari bagian RAB** menyusun aktivitas berurutan sepanjang periode proyek, lama sebanding bobot bagian (titik awal untuk disunting).
+4. **Alert** "Aktivitas terlambat" menyala otomatis (critical bila 3 atau lebih aktivitas terlambat) dan menutup sendiri saat kondisinya pulih.
+5. **Perubahan aturan target (0013):** untuk proyek yang sedang berjalan, tanggal akhir target adalah **Target Selesai**; tanggal BAST hanya cadangan bila
+   Target Selesai kosong (untuk proyek selesai tetap BAST). Target otomatis semua proyek dihitung ulang; target yang diubah manual dipertahankan.
