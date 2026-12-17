@@ -38,6 +38,8 @@ export interface ProjectParseResult {
     kodeGanda: number;
     tanggalTidakValid: number;
     tanpaTanggalAktif: number; // proyek PROGRESS tanpa tanggal mulai/target
+    mulaiTerbaca: number;   // baris dengan Tgl Mulai terbaca
+    targetTerbaca: number;  // baris dengan Tgl Target Selesai terbaca
     tanggalBertentangan: number; // baris yang BAST/target-nya lebih awal dari tanggal mulai (dikosongkan)
     punyaTanggalMulaiTarget: boolean;
   };
@@ -59,6 +61,7 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
   const peringatan: string[] = [];
   let dilewati = 0, tanpaKode = 0, kodeGanda = 0, tanggalTidakValid = 0, tanpaTanggalAktif = 0, bastSebelumMulai = 0, targetSebelumMulai = 0;
   const contohTidakKonsisten: string[] = [];
+  let mulaiTerbaca = 0, targetTerbaca = 0;
   // Judul kolom bisa bervariasi ("Tgl Mulai", "Tgl Target Selesai", "Target Selesai", ...); kunci sudah dinormalisasi (huruf kecil, tanpa spasi/tanda baca).
   const MULAI_KEYS = ["tglmulai", "tanggalmulai", "mulai", "tglmulaiproyek", "startdate"];
   const TARGET_KEYS = ["tgltargetselesai", "tanggaltargetselesai", "targetselesai", "tgltarget", "tglselesai", "tanggalselesai", "targetselesaiproyek", "target", "enddate"];
@@ -105,6 +108,8 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
     let progres = num(get(r, "progress"));
     if (progres !== null) progres = Math.min(100, Math.max(0, progres));
 
+    if (mulai.value) mulaiTerbaca++;
+    if (target.value) targetTerbaca++;
     perStatus[status] = (perStatus[status] ?? 0) + 1;
     if (status === "PROGRESS" && (!mulai.value || !target.value)) tanpaTanggalAktif++;
 
@@ -135,13 +140,21 @@ export function parseProjectDatabase(table: Cell[][]): ProjectParseResult | { er
     });
   }
 
+  // Judul kolom yang tampak berisi tanggal proyek tetapi tidak dikenali: beri tahu pengguna alih-alih diam-diam mengabaikannya.
+  const dikenali = new Set<string>([...MULAI_KEYS, ...TARGET_KEYS, "tglbabast", "tglbast", "bast"]);
+  const headerRow = table[header.index] ?? [];
+  const tidakDikenali = Object.entries(c)
+    .filter(([key]) => !dikenali.has(key) && /(mulai|selesai|target|deadline|rencana)/.test(key) && !/(delay|progress|nilai|status|pekerjaan|proyek)/.test(key))
+    .map(([, idx]) => String(headerRow[idx] ?? "").trim())
+    .filter(Boolean);
+  if (tidakDikenali.length > 0) peringatan.push(`Kolom berikut tampak berisi tanggal tetapi tidak dikenali dan diabaikan: ${tidakDikenali.map((h) => `"${h}"`).join(", ")}. Ganti judulnya menjadi "Tgl Mulai" atau "Tgl Target Selesai" bila itu tanggal proyek.`);
   if (bastSebelumMulai + targetSebelumMulai > 0) {
     peringatan.push(`${bastSebelumMulai + targetSebelumMulai} baris punya tanggal yang saling bertentangan (BAST atau target selesai lebih awal dari tanggal mulai); tanggal yang janggal itu dikosongkan agar baris tetap terimpor. Contoh: ${contohTidakKonsisten.join("; ")}.`);
   }
   if (tanggalTidakValid > 0) peringatan.push(`${tanggalTidakValid} baris punya tanggal tidak valid (di luar tahun 2000-2100); tanggal itu dikosongkan.`);
   return {
     rows,
-    ringkasan: { totalBaris: table.length - header.index - 1, diimpor: rows.length, dilewati, perStatus, tanpaKode, kodeGanda, tanggalTidakValid, tanpaTanggalAktif, tanggalBertentangan: bastSebelumMulai + targetSebelumMulai, punyaTanggalMulaiTarget: punyaMulai && punyaTarget },
+    ringkasan: { totalBaris: table.length - header.index - 1, diimpor: rows.length, dilewati, perStatus, tanpaKode, kodeGanda, tanggalTidakValid, tanpaTanggalAktif, mulaiTerbaca, targetTerbaca, tanggalBertentangan: bastSebelumMulai + targetSebelumMulai, punyaTanggalMulaiTarget: punyaMulai && punyaTarget },
     peringatan,
   };
 }

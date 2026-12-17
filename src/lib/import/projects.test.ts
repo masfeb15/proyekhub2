@@ -99,4 +99,16 @@ describe("parseProjectDatabase: kolom tanggal proyek", () => {
   it("tanpa kolom tanggal proyek: punyaTanggalMulaiTarget false", () => {
     expect(run(base([], [])).ringkasan.punyaTanggalMulaiTarget).toBe(false);
   });
+
+  it("ringkasan menghitung tanggal yang terbaca dan memperingatkan kolom bertanggal yang tidak dikenali", () => {
+    const t = [["Proyek", "Kode", "Status", "Tgl Mulai", "Tgl Target Selesai", "Rencana Serah Terima"], ["A", "1", "PROGRESS", d(2026, 1, 1), d(2026, 6, 1), d(2026, 7, 1)], ["B", "2", "FINISH", null, null, null]];
+    const r = run(t);
+    expect(r.ringkasan).toMatchObject({ mulaiTerbaca: 1, targetTerbaca: 1 });
+    expect(r.peringatan.join(" ")).toContain('"Rencana Serah Terima"');
+    expect(run(base(["Tgl Mulai", "Tgl Target Selesai"], [d(2026, 1, 1), d(2026, 2, 1)])).peringatan.join(" ")).not.toContain("tidak dikenali");
+  });
+  it('kolom "Delay (hari)" dan "Progress" tidak dianggap kolom tanggal', () => {
+    const t = [["Proyek", "Kode", "Status", "Delay (hari)", "Progress (%)"], ["A", "1", "PROGRESS", 10, 50]];
+    expect(run(t).peringatan.join(" ")).not.toContain("tidak dikenali");
+  });
 });

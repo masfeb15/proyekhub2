@@ -8,6 +8,7 @@ import { parseProjectDatabase } from "@/lib/import/projects";
 import { parseProgressLog } from "@/lib/import/progress-log";
 import type { Cell } from "@/lib/import/cells";
 import { Button } from "@/components/ui/button";
+import { needsUpdateHint } from "@/lib/import/hints";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type Phase = "idle" | "membaca" | "siap" | "mengimpor" | "selesai" | "gagal";
@@ -38,7 +39,9 @@ const CONFIGS: Record<"proyek" | "log", Config> = {
       totalBaris: "Baris data di berkas", diimpor: "Baris yang akan diimpor", dilewati: "Baris kosong/total (dilewati)", perStatus: "Per status",
       tanpaKode: "Tanpa kode (diberi kode sementara TBD-xxxx)", kodeGanda: "Kode ganda (diberi akhiran -2, -3, ...)",
       tanggalTidakValid: "Tanggal tidak valid (dikosongkan)", tanpaTanggalAktif: "Proyek PROGRESS tanpa tanggal mulai/target",
-      punyaTanggalMulaiTarget: "Berkas memuat kolom Tgl Mulai dan Target Selesai",
+      mulaiTerbaca: "Tgl Mulai terbaca (baris)", targetTerbaca: "Tgl Target Selesai terbaca (baris)",
+      tanggalBertentangan: "Tanggal bertentangan (BAST/target < mulai, dikosongkan)",
+      punyaTanggalMulaiTarget: "Berkas memuat kolom Tgl Mulai dan Tgl Target Selesai",
     },
   },
   log: {
@@ -143,10 +146,13 @@ function ImportCard({ kind }: { kind: "proyek" | "log" }) {
 
         {phase === "siap" && parsed ? (
           <div className="space-y-2">
+            {cfg.allowUpdate && needsUpdateHint(parsed.ringkasan, update) ? (
+              <p role="status" className="rounded-lg border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm font-medium text-warn">{needsUpdateHint(parsed.ringkasan, update)}</p>
+            ) : null}
             {cfg.allowUpdate ? (
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-0.5 h-4 w-4" checked={update} onChange={(e) => setUpdate(e.target.checked)} />
-                <span>Perbarui proyek yang sudah ada dengan data dari berkas (menimpa isian yang berbeda)</span>
+                <span>Perbarui proyek yang sudah ada dengan data dari berkas (menimpa isian yang berbeda; tanggal kosong di berkas tidak menghapus tanggal yang sudah ada)</span>
               </label>
             ) : null}
             <p className="text-xs text-muted">{cfg.hint}</p>

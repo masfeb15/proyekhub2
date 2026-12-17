@@ -179,6 +179,7 @@ dihitung "Belum dilaporkan", bukan "On Track"; (4) label sumbu grafik tidak terp
 ### L.1 Impor database proyek dengan tanggal (perbaikan)
 
 Berkas Excel database proyek boleh memuat kolom **Tgl Mulai** dan **Tgl Target Selesai** (juga dikenali: Target Selesai, Tanggal Mulai, Tanggal Selesai).
-Impor lewat **Pengaturan → Impor data**, mode **perbarui data proyek yang sudah ada**. Tanggal yang terisi di berkas mengisi proyek; tanggal kosong tidak menghapus
+Impor lewat **Pengaturan → Impor data → 1. Database proyek**, lalu **centang "Perbarui proyek yang sudah ada…"** (tanpa centang, proyek yang sudah ada dilewati dan tidak menerima tanggal).
+Pratinjau menampilkan berapa Tgl Mulai dan Tgl Target Selesai yang terbaca; bila angkanya 0, judul kolom tidak dikenali. Tanggal yang terisi di berkas mengisi proyek; tanggal kosong tidak menghapus
 tanggal yang sudah ada di sistem. Baris yang BAST atau target selesainya lebih awal dari tanggal mulai tetap diimpor dengan tanggal yang janggal itu dikosongkan
 (muncul sebagai peringatan). Jalankan juga `0014_dashboard_perf.sql` (dashboard lebih cepat; hasil identik).
