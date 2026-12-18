@@ -88,8 +88,9 @@ export default async function AlertPage({ searchParams }: { searchParams: Promis
             <div key={a.id} className="flex flex-wrap items-start gap-3 p-3">
               <HealthBadge level={a.level} />
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold">{a.alert_rules?.nama ?? "Alert"}</div>
-                <div className="text-sm">{a.pesan}</div>
+                {/* Bila pesan sudah diawali nama aturan (mis. "Melewati target selesai ..."), jangan ulangi judulnya. */}
+                {a.pesan.toLowerCase().startsWith((a.alert_rules?.nama ?? "\u0000").toLowerCase()) ? null : <div className="text-sm font-semibold">{a.alert_rules?.nama ?? "Alert"}</div>}
+                <div className={cn("text-sm", a.pesan.toLowerCase().startsWith((a.alert_rules?.nama ?? "\u0000").toLowerCase()) && "font-semibold")}>{a.pesan}</div>
                 <div className="mt-0.5 text-xs text-muted">
                   <Link className="font-semibold text-navy-900 underline" href={`/proyek/${a.projects.id}`}>{a.projects.kode} · {a.projects.nama}</Link>
                   {a.projects.regions ? ` · ${a.projects.regions.nama}` : ""} · sejak {tanggal(a.dibuat_pada)}

@@ -112,7 +112,8 @@ begin
   select x into j from jsonb_array_elements(r -> 'series') x where (x->>'minggu')::date = w - 14;
   if abs((j->>'aktual')::numeric - 50) > 0.001 or (j->>'n_aktual')::int <> 1 or abs((j->>'target')::numeric - 30) > 0.001 then raise exception 'GAGAL: deret dua minggu lalu %', j; end if;
   select x into j from jsonb_array_elements(r -> 'series') x where (x->>'minggu')::date = w - 35;
-  if (j->>'n_target')::int <> 0 or (j->'aktual') <> 'null'::jsonb then raise exception 'GAGAL: deret sebelum proyek dimulai %', j; end if;
+  -- (0015) proyek berjadwal yang belum dimulai dihitung target 0%, dan belum ada laporan: aktual tetap kosong
+  if (j->>'target')::numeric <> 0 or (j->'aktual') <> 'null'::jsonb then raise exception 'GAGAL: deret sebelum proyek dimulai %', j; end if;
 
   -- 9. Komposisi dan filter tanpa hasil tidak menghasilkan galat
   r := public.fn_dashboard(p_tahun => 2026, p_type => v_type);

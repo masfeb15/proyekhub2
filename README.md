@@ -183,3 +183,10 @@ Impor lewat **Pengaturan → Impor data → 1. Database proyek**, lalu **centang
 Pratinjau menampilkan berapa Tgl Mulai dan Tgl Target Selesai yang terbaca; bila angkanya 0, judul kolom tidak dikenali. Tanggal yang terisi di berkas mengisi proyek; tanggal kosong tidak menghapus
 tanggal yang sudah ada di sistem. Baris yang BAST atau target selesainya lebih awal dari tanggal mulai tetap diimpor dengan tanggal yang janggal itu dikosongkan
 (muncul sebagai peringatan). Jalankan juga `0014_dashboard_perf.sql` (dashboard lebih cepat; hasil identik).
+
+### L.2 Penyempurnaan alert dan Kurva S (migrasi 0015)
+
+Jalankan `supabase/migrations/0015_alert_progress_dashboard_series.sql`, lalu `supabase/tests/0015_alert_progress_dashboard_series_test.sql` (hasil benar: galat berawalan `LULUS`).
+- Alert "Melewati target selesai" dan "Mendekati deadline" memakai **progres sistem lama** sebagai cadangan bila proyek belum punya laporan progres
+  (pesan diberi keterangan "(data sistem lama)"); angka berkoma dan nama bulan berbahasa Indonesia. Pesan alert yang aktif diperbarui otomatis.
+- Kurva S portofolio memakai aturan target yang sama dengan kartu KPI (sebelum jadwal mulai 0%, sesudah berakhir 100%), sehingga titik "hari ini" sama dengan kartu Target progres.
