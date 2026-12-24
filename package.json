@@ -23,11 +23,13 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.77.0",
     "next": "^15.5.29",
+    "pdf-lib": "^1.17.1",
     "react": "^19.1.10",
     "react-dom": "^19.1.10",
     "read-excel-file": "^9.3.20",
     "recharts": "^3.11.3",
-    "tailwind-merge": "^3.7.1"
+    "tailwind-merge": "^3.7.1",
+    "write-excel-file": "^4.1.18"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "^1.20.17",

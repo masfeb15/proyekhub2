@@ -3,8 +3,8 @@
 Aplikasi web (PWA) untuk mengendalikan progres, jadwal, dan RAB proyek konstruksi MEP.
 Next.js 15 + TypeScript + Tailwind CSS 4 + Supabase, dijalankan di Cloudflare Workers (adaptor OpenNext).
 
-**Status: Tonggak 4B — Jadwal dan Gantt** (proyek, RAB, pencatatan di HP, dashboard, Kurva S, alert, jadwal aktivitas, milestone, Gantt).
-Laporan (Excel/PDF/CSV), Pengaturan lanjutan, dan manajemen pengguna dikerjakan di tonggak berikutnya.
+**Status: Tonggak 5A — Laporan** (proyek, RAB, pencatatan di HP, dashboard, Kurva S, alert, jadwal, Gantt, sembilan laporan Excel/PDF/CSV).
+Pengaturan lanjutan, manajemen pengguna, dan audit log dikerjakan di sub-tahap berikutnya (5B, 5C).
 
 ---
 
@@ -190,3 +190,17 @@ Jalankan `supabase/migrations/0015_alert_progress_dashboard_series.sql`, lalu `s
 - Alert "Melewati target selesai" dan "Mendekati deadline" memakai **progres sistem lama** sebagai cadangan bila proyek belum punya laporan progres
   (pesan diberi keterangan "(data sistem lama)"); angka berkoma dan nama bulan berbahasa Indonesia. Pesan alert yang aktif diperbarui otomatis.
 - Kurva S portofolio memakai aturan target yang sama dengan kartu KPI (sebelum jadwal mulai 0%, sesudah berakhir 100%), sehingga titik "hari ini" sama dengan kartu Target progres.
+
+---
+
+## M. Tonggak 5A: laporan Excel, PDF, dan CSV
+
+1. **Jalankan migrasi** `0016_reports.sql` lalu `0017_timezone_wib.sql` (SQL Editor, role `postgres`), dan ujinya `tests/0016_reports_test.sql` serta
+   `tests/0017_timezone_wib_test.sql` (hasil benar: galat berawalan `LULUS`). Migrasi 0017 menyetel zona waktu database ke WIB dan bawaan tanggal catatan
+   lapangan ke tanggal WIB; agar zona waktu berlaku segera, mulai ulang proyek (Settings > General > Restart project), atau tunggu koneksi lama diganti.
+2. Unggah folder `src` dan `supabase`, serta `package.json`, `package-lock.json` (pustaka baru: write-excel-file dan pdf-lib), dan `README.md`.
+3. **Laporan:** menu **Laporan** memuat sembilan kartu: Harian, Mingguan, Bulanan, Rekap Portofolio, Rekap per Wilayah dan Area, Rekap per Project Manager, Deviasi,
+   Keterlambatan, dan Nilai Kontrak. Pilih parameter (periode, wilayah, area, PM, jenis, tahun, status), lihat pratinjau, lalu unduh **Excel**, **PDF** (kop berlogo, KPI,
+   grafik, tabel dengan judul kolom diulang tiap halaman), atau **CSV** (UTF-8 dengan BOM; satu bagian per berkas, angka mentah bertitik desimal).
+4. Pratinjau dan unduhan memakai data yang sama. Angka mengikuti aturan Dashboard (berbobot nilai kontrak; target = target minggu berjalan). PDF dibatasi 400 baris per bagian
+   (Excel dan CSV memuat seluruh baris). Kolom informasi tambahan (mis. HPP, tertagih, term payment) hanya ada di Excel/CSV.
